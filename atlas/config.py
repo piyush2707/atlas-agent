@@ -28,6 +28,8 @@ class Config:
     max_total_tokens: int
     exec_timeout: int
     max_output_tokens: int = 4096
+    mcp_config_path: Path = Path("atlas.mcp.json")
+    mcp_call_timeout: int = 60
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -39,4 +41,6 @@ class Config:
             max_steps=_int_env("ATLAS_MAX_STEPS", 20, 1, 100),
             max_total_tokens=_int_env("ATLAS_MAX_TOTAL_TOKENS", 200_000, 1_000, 5_000_000),
             exec_timeout=_int_env("ATLAS_EXEC_TIMEOUT", 30, 1, 300),
-        )
+            mcp_config_path=Path(os.environ.get("ATLAS_MCP_CONFIG", "atlas.mcp.json")).expanduser(),
+            mcp_call_timeout=_int_env("ATLAS_MCP_TIMEOUT", 60, 1, 600),
+        ) 
