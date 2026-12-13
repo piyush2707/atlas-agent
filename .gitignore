@@ -7,3 +7,5 @@ workspace/*
 !workspace/.gitkeep
 *.egg-info/
 atlas.mcp.json
+atlas_memory.json
+.atlas-memory-*
