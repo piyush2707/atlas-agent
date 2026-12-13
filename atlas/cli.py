@@ -10,6 +10,7 @@ from .agent import Agent
 from .config import Config
 from .mcp_client import McpConfigError, McpManager, load_mcp_config
 from .tools import default_tools
+from .tools.python_exec import DockerSandbox, SandboxError, check_docker
 
 
 def _ask_approval(name: str, args: dict) -> bool:
@@ -52,6 +53,19 @@ def _run(agent: Agent, config: Config, task_words: list[str]) -> int:
             run_one(task)
 
 
+def _prepare_sandbox(config: Config) -> tuple[DockerSandbox | None, str | None]:
+    """Returns (sandbox, problem). If Docker was requested, any problem stops the start."""
+    if config.sandbox != "docker":
+        return None, None
+    box = DockerSandbox(config.sandbox_image, config.sandbox_memory, config.sandbox_cpus)
+    try:
+        box.validate()
+        problem = check_docker(box, on_event=lambda m: print(m, file=sys.stderr))
+    except SandboxError as exc:
+        problem = str(exc)
+    return (box if problem is None else None), problem
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atlas", description="A small general-purpose AI agent.")
     parser.add_argument("task", nargs="*", help="What you want done. Leave empty for interactive mode.")
@@ -73,11 +87,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"MCP config error: {exc}", file=sys.stderr)
         return 1
 
+    sandbox, problem = _prepare_sandbox(config)
+    if problem:
+        # Fail closed: never silently run code without the isolation you asked for.
+        print(f"Sandbox error: {problem}", file=sys.stderr)
+        return 1
+    if sandbox:
+        print(f"Code runs in Docker ({sandbox.image}), with no network.", file=sys.stderr)
+
     import anthropic
 
     mcp = McpManager(servers, call_timeout=config.mcp_call_timeout)
     try:
-        tools = default_tools(config.workspace, config.exec_timeout) + mcp.start()
+        tools = default_tools(config.workspace, config.exec_timeout, sandbox) + mcp.start()
         agent = Agent(client=anthropic.Anthropic(), config=config, tools=tools, approve=_ask_approval)
         return _run(agent, config, args.task)
     finally:
