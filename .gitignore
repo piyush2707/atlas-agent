@@ -6,3 +6,4 @@ __pycache__/
 workspace/*
 !workspace/.gitkeep
 *.egg-info/
+atlas.mcp.json
