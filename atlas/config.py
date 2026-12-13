@@ -34,6 +34,8 @@ class Config:
     sandbox_image: str = "python:3.12-slim"
     sandbox_memory: str = "512m"
     sandbox_cpus: str = "1"
+    skills_dir: Path = Path("skills")
+    memory_file: Path = Path("atlas_memory.json")
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -54,4 +56,6 @@ class Config:
             sandbox_image=os.environ.get("ATLAS_SANDBOX_IMAGE", "python:3.12-slim").strip(),
             sandbox_memory=os.environ.get("ATLAS_SANDBOX_MEMORY", "512m").strip(),
             sandbox_cpus=os.environ.get("ATLAS_SANDBOX_CPUS", "1").strip(),
+            skills_dir=Path(os.environ.get("ATLAS_SKILLS_DIR", "skills")).expanduser(),
+            memory_file=Path(os.environ.get("ATLAS_MEMORY_FILE", "atlas_memory.json")).expanduser(),
         )
