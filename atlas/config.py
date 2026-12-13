@@ -30,9 +30,16 @@ class Config:
     max_output_tokens: int = 4096
     mcp_config_path: Path = Path("atlas.mcp.json")
     mcp_call_timeout: int = 60
+    sandbox: str = "none"
+    sandbox_image: str = "python:3.12-slim"
+    sandbox_memory: str = "512m"
+    sandbox_cpus: str = "1"
 
     @classmethod
     def from_env(cls) -> "Config":
+        sandbox = os.environ.get("ATLAS_SANDBOX", "none").strip().lower()
+        if sandbox not in ("none", "docker"):
+            raise ValueError(f"ATLAS_SANDBOX must be 'none' or 'docker', got {sandbox!r}")
         workspace = Path(os.environ.get("ATLAS_WORKSPACE", "./workspace")).expanduser()
         workspace.mkdir(parents=True, exist_ok=True)
         return cls(
@@ -43,4 +50,8 @@ class Config:
             exec_timeout=_int_env("ATLAS_EXEC_TIMEOUT", 30, 1, 300),
             mcp_config_path=Path(os.environ.get("ATLAS_MCP_CONFIG", "atlas.mcp.json")).expanduser(),
             mcp_call_timeout=_int_env("ATLAS_MCP_TIMEOUT", 60, 1, 600),
-        ) 
+            sandbox=sandbox,
+            sandbox_image=os.environ.get("ATLAS_SANDBOX_IMAGE", "python:3.12-slim").strip(),
+            sandbox_memory=os.environ.get("ATLAS_SANDBOX_MEMORY", "512m").strip(),
+            sandbox_cpus=os.environ.get("ATLAS_SANDBOX_CPUS", "1").strip(),
+        )
